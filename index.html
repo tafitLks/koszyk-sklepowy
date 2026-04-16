@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Koszyk Sklepowy</title>
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            line-height: 1.6;
+            transition: background 0.5s ease;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #eaeaea;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            padding: 25px;
+            align-self: flex-start;
+        }
+
+        .main-title {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 5px;
+            color: #1a1a1a;
+            text-transform: uppercase;
+        }
+
+        .sub-title {
+            text-align: center;
+            margin: 0 0 20px 0;
+            font-size: 16px;
+            color: #64748b;
+        }
+
+        .shop-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .shop-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 900;
+            transition: all 0.2s;
+        }
+
+        .shop-btn[data-shop="Lidl"].active {
+            background: #0050aa;
+            border-color: #ffde00;
+            color: white;
+        }
+
+        .shop-btn[data-shop="Biedronka"].active {
+            background: #e21010;
+            border-color: #f6e000;
+            color: white;
+        }
+
+        .shop-btn[data-shop="Kaufland"].active {
+            background: #ed1c24;
+            border-color: #1a1a1a;
+            color: white;
+        }
+
+        .discount-info {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .cart-summary {
+            display: flex;
+            justify-content: space-around;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #edf2f7;
+        }
+
+        .summary-item b {
+            display: block;
+            font-size: 18px;
+            color: #1a1a1a;
+        }
+
+        .summary-item span {
+            font-size: 10px;
+            color: #718096;
+            text-transform: uppercase;
+        }
+
+        .input-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            flex: 1;
+        }
+
+        .qty-picker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 12px;
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f5f9;
+            gap: 10px;
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-name {
+            display: block;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .item-price {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .item-discount {
+            color: #d32f2f;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .btn-qty-small {
+            background: #e2e8f0;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-del {
+            color: #e11d48;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        #empty-msg {
+            text-align: center;
+            color: #94a3b8;
+            padding: 20px 0;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="main-title">🛒 Koszyk sklepowy</div>
+
+        <div class="sub-title">
+            Aktualnie kupujesz w: <b id="currentShopTitle">Lidl</b>
+        </div>
+
+        <div class="shop-selector">
+            <button class="shop-btn active" data-shop="Lidl" onclick="zmienSklep('Lidl')">LIDL</button>
+            <button class="shop-btn" data-shop="Biedronka" onclick="zmienSklep('Biedronka')">BIEDRONKA</button>
+            <button class="shop-btn" data-shop="Kaufland" onclick="zmienSklep('Kaufland')">KAUFLAND</button>
+        </div>
+
+        <div class="discount-info" id="promoInfo">
+            Rabat w Lidl: -10% na wszystko!
+        </div>
+
+        <div class="cart-summary">
+            <div class="summary-item">
+                <b id="totalItems">0</b>
+                <span>Sztuk</span>
+            </div>
+
+            <div class="summary-item">
+                <b id="totalPrice">0.00 zł</b>
+                <span>Suma</span>
+            </div>
+        </div>
+
+        <div class="input-box">
+
+            <div class="input-row">
+                <input type="text" id="pName" placeholder="Co kupujesz?">
+                <input type="number" id="pPrice" placeholder="Cena" step="0.01" style="max-width: 85px;">
+            </div>
+
+            <div class="qty-picker">
+                <span>Ilość:</span>
+                <button class="btn-qty-small" onclick="preQty(-1)">-</button>
+                <b id="preQtyVal" style="min-width: 20px; text-align: center;">1</b>
+                <button class="btn-qty-small" onclick="preQty(1)">+</button>
+            </div>
+
+            <button class="add-btn" onclick="dodajDoKoszyka()">Dodaj do listy</button>
+        </div>
+
+        <div id="cartList"></div>
+        <div id="empty-msg">Koszyk jest jeszcze pusty</div>
+
+    </div>
+
+    <script>
+        let koszyk = JSON.parse(localStorage.getItem('koszyk_dynamiczny')) || [];
+        let wybranySklep = 'Lidl';
+        let roboczaIlosc = 1;
+
+        const ustawieniaSklepow = {
+            'Lidl': {
+                opis: 'Rabat w Lidl: -10% na wszystko!',
+                mnoznik: 0.9,
+                tlo: 'radial-gradient(circle at top left, #0050aa 0%, #ffde00 100%)'
+            },
+            'Biedronka': {
+                opis: 'Biedronka: Kup 3, zapłać za 2 (33% taniej)!',
+                mnoznik: 0.67,
+                tlo: 'radial-gradient(circle at top left, #e21010 0%, #d2eb7a 100%)'
+            },
+            'Kaufland': {
+                opis: 'Kaufland: Weekend bez VAT (-23%)!',
+                mnoznik: 0.77,
+                tlo: 'radial-gradient(circle at top left, #ed1c24 0%, #ffffff 100%)'
+            }
+        };
+
+        function zmienSklep(nazwa) {
+            wybranySklep = nazwa;
+            const config = ustawieniaSklepow[nazwa];
+
+            document.getElementById('currentShopTitle').innerText = nazwa;
+            document.getElementById('promoInfo').innerText = config.opis;
+            document.body.style.background = config.tlo;
+
+            document.querySelectorAll('.shop-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-shop') === nazwa);
+            });
+
+            render();
+        }
+
+        function preQty(val) {
+            roboczaIlosc += val;
+
+            if (roboczaIlosc < 1) roboczaIlosc = 1;
+
+            document.getElementById('preQtyVal').innerText = roboczaIlosc;
+        }
+
+        function dodajDoKoszyka() {
+            const nInput = document.getElementById('pName');
+            const pInput = document.getElementById('pPrice');
+
+            const nazwa = nInput.value.trim();
+            const cenaBazowa = parseFloat(pInput.value);
+
+            if (!nazwa || isNaN(cenaBazowa) || cenaBazowa <= 0) {
+                alert("Wpisz poprawną nazwę i cenę!");
+                return;
+            }
+
+            const cenaPoRabacie = cenaBazowa * ustawieniaSklepow[wybranySklep].mnoznik;
+
+            koszyk.push({
+                id: Date.now(),
+                nazwa: nazwa,
+                sklep: wybranySklep,
+                cenaOryginalna: cenaBazowa,
+                cenaFinalna: cenaPoRabacie,
+                ilosc: roboczaIlosc
+            });
+
+            nInput.value = "";
+            pInput.value = "";
+            roboczaIlosc = 1;
+            document.getElementById('preQtyVal').innerText = "1";
+
+            zapisz();
+        }
+
+        function usun(id) {
+            koszyk = koszyk.filter(p => p.id !== id);
+            zapisz();
+        }
+
+        function zapisz() {
+            localStorage.setItem('koszyk_dynamiczny', JSON.stringify(koszyk));
+            render();
+        }
+
+        function render() {
+            const lista = document.getElementById('cartList');
+            const msg = document.getElementById('empty-msg');
+
+            lista.innerHTML = "";
+
+            let suma = 0;
+            let sztuk = 0;
+
+            if (koszyk.length === 0) {
+                msg.style.display = "block";
+            } else {
+                msg.style.display = "none";
+
+                koszyk.forEach(p => {
+                    suma += (p.cenaFinalna * p.ilosc);
+                    sztuk += p.ilosc;
+
+                    lista.innerHTML += `
+                        <div class="item">
+                            <div class="item-info">
+                                <span class="item-name">${p.nazwa} <small>(${p.sklep})</small></span>
+                                <span class="item-price">${p.ilosc} szt. × ${p.cenaFinalna.toFixed(2)} zł</span>
+                                <span class="item-discount">Oszczędność: ${(p.cenaOryginalna - p.cenaFinalna).toFixed(2)} zł/szt.</span>
+                            </div>
+                            <button class="btn-del" onclick="usun(${p.id})">USUŃ</button>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('totalItems').innerText = sztuk;
+            document.getElementById('totalPrice').innerText = suma.toFixed(2) + " zł";
+        }
+
+        zmienSklep('Lidl');
+    </script>
+
+</body>
+
+</html>
